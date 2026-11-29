@@ -16,7 +16,8 @@
     <TieredPGO>true</TieredPGO>
     <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
     <Product>MD Viewer</Product>
-    <Version>0.7.1</Version>
+    <!-- Номер версии один на все платформы: файл VERSION в корне репозитория -->
+    <Version>$([System.IO.File]::ReadAllText($(MSBuildThisFileDirectory)..\..\VERSION).Trim())</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <!-- WebView2 тянет WPF-сборку, которая нам не нужна: конфликт версий WindowsBase безвреден -->
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
@@ -24,8 +25,8 @@
 
   <ItemGroup>
     <!-- Лицензии кладутся рядом с exe: и в установленную программу, и в архив релиза -->
-    <None Include="..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,9 +38,9 @@
     <EmbeddedResource Include="style.css" LogicalName="style.css" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
     <EmbeddedResource Include="page.js" LogicalName="page.js" />
-    <EmbeddedResource Include="vendor\highlight.js" LogicalName="highlight.js" />
-    <EmbeddedResource Include="vendor\highlight.css" LogicalName="highlight.css" />
-    <EmbeddedResource Include="vendor\mermaid.js" LogicalName="mermaid.js" />
+    <EmbeddedResource Include="..\..\core\vendor\highlight.js" LogicalName="highlight.js" />
+    <EmbeddedResource Include="..\..\core\vendor\highlight.css" LogicalName="highlight.css" />
+    <EmbeddedResource Include="..\..\core\vendor\mermaid.js" LogicalName="mermaid.js" />
   </ItemGroup>
 
 </Project>

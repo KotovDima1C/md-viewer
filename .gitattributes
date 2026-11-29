@@ -1,2 +1,7 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
+# скрипты и проекты для macOS — только LF
+*.sh text eol=lf
+*.swift text eol=lf
+*.yml text eol=lf
+*.plist text eol=lf

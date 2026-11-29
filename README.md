@@ -13,12 +13,14 @@
 </p>
 
 <p align="center">
-  <b>Быстрый просмотрщик Markdown для Windows — с подсветкой кода 1С как в Конфигураторе.</b><br>
+  <b>Быстрый просмотрщик Markdown для Windows и macOS — с подсветкой кода 1С как в Конфигураторе.</b><br>
   Двойной клик по <code>.md</code> — и через долю секунды перед вами оформленный документ: код, таблицы, схемы.
 </p>
 
 <p align="center">
   <a href="https://github.com/KotovDima1C/md-viewer/releases/latest/download/md-viewer-win-x64.zip"><b>⬇ Скачать для Windows</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/KotovDima1C/md-viewer/releases/latest/download/md-viewer-macos.zip"><b>⬇ Скачать для macOS</b></a>
   &nbsp;·&nbsp;
   <a href="https://kotovdima1c.github.io/md-viewer/">Страница проекта</a>
 </p>
@@ -56,8 +58,9 @@
 ![Оглавление и светлая тема](docs/screenshots/toc-light.png)
 
 - **Оглавление слева** — полоски по заголовкам, текущий раздел подсвечивается при прокрутке; наведите — раскроется список.
-- **Три темы** — 🌙 тёмная, ☀️ светлая, ⚙️ как в Windows. Выбор запоминается, заголовок окна перекрашивается вместе со страницей.
+- **Три темы** — 🌙 тёмная, ☀️ светлая, ⚙️ как в системе. Выбор запоминается, заголовок окна перекрашивается вместе со страницей.
 - **Автообновление** — сохранили файл в редакторе, страница обновилась сама, прокрутка на месте.
+- **Место чтения** — закрыли файл и открыли снова: документ открывается там, где вы остановились.
 - **Широкие таблицы** раскрываются на всю ширину окна: колонки ограничены по ширине и сужаются до допустимого минимума, дальше — горизонтальная прокрутка.
 - **Таблицы, списки задач, сноски, картинки** по относительным путям; служебный YAML-блок в начале файла скрыт.
 - **Ссылки** на другие `.md` открываются в том же окне (`Alt+←` — назад), сайты — в браузере.
@@ -65,13 +68,26 @@
 
 ## Установка
 
+### Windows
+
 1. Скачайте архив `md-viewer-<версия>-win-x64.zip` со страницы [Releases](https://github.com/KotovDima1C/md-viewer/releases/latest) и распакуйте.
 2. Запустите **`setup.cmd`**. Права администратора не нужны, .NET ставить не нужно — он внутри.
 3. Если `.md` по-прежнему открываются другой программой: правый клик по `.md` → «Открыть с помощью» → «Выбрать другое приложение» → «Выбрать приложение на компьютере» → `%LOCALAPPDATA%\Programs\md-viewer\md-viewer.exe` → «Всегда».
 
 Программа не подписана сертификатом: если Windows покажет «Система Windows защитила ваш компьютер» — «Подробнее» → «Выполнить в любом случае». Нужны Windows 10 или 11 с движком Edge WebView2 (в Windows 11 он уже есть). Обновление — тот же `setup.cmd` поверх, удаление — `uninstall.cmd`.
 
+### macOS
+
+Нужна macOS 14 Sonoma или новее, Apple Silicon или Intel. Mac-версию написал [Павел Апарин](https://github.com/pavel-aparin).
+
+1. Скачайте архив `md-viewer-<версия>-macos.zip` со страницы [Releases](https://github.com/KotovDima1C/md-viewer/releases/latest) и распакуйте.
+2. Перетащите **MD Viewer** в «Программы».
+3. Первый запуск: macOS сообщит, что не может проверить разработчика. Откройте «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть». Это нужно один раз: программа не подписана сертификатом Apple.
+4. Чтобы `.md` открывались двойным кликом: правый клик по файлу → «Свойства» → «Открыть в программе»: MD Viewer → «Изменить всё».
+
 ## Клавиши
+
+На Mac вместо `Ctrl` — `⌘`, назад и вперёд — `⌘[` / `⌘]`.
 
 | Клавиши | Действие |
 |---|---|
@@ -88,34 +104,43 @@
 
 ## Для разработчиков
 
-**Стек:** C# / .NET 9, WinForms, WebView2, [Markdig](https://github.com/xoofx/markdig), [highlight.js](https://highlightjs.org/) 11.12.0 (BSD-3-Clause), [Mermaid](https://mermaid.js.org/) 11.17.2 (MIT).
-
-Сборка и установка из исходников (нужен .NET SDK 9):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-Архив релиза — `release.ps1` (самодостаточная сборка в `dist/`). К каждому релизу прикладываются два одинаковых архива: с версией в имени и `md-viewer-win-x64.zip` — на него ведёт постоянная ссылка `releases/latest/download/md-viewer-win-x64.zip`.
-
-Страница проекта — `docs/index.html`, публикуется через GitHub Pages из папки `docs` ветки `main`.
+Одна программа для нескольких систем: общее веб-ядро и тонкая оболочка под каждую платформу.
 
 | Где | Что |
 |---|---|
-| `src/MainForm.cs` | Окно, рендер Markdown, отдача файлов движку, навигация, автообновление, темы |
-| `src/page.js` | Скрипт страницы: тема, подсветка и раскраска 1С, схемы и их масштаб, оглавление |
-| `src/style.css` | Оформление страницы и цвета 1С |
-| `src/vendor/` | highlight.js (ядро + 1c, powershell, dos, dockerfile), темы GitHub, mermaid — с лицензиями |
-| `setup.ps1`, `install.ps1`, `uninstall.ps1` | Установка готовых файлов / сборка и установка / удаление; привязка `.md` у текущего пользователя |
-| `tools/make_icon.py` | Генератор иконки (Pillow) |
+| `VERSION` | Номер версии, один на все платформы |
+| `core/vendor/` | Общие библиотеки страницы: highlight.js (ядро + 1c, powershell, dos, dockerfile), темы GitHub, Mermaid, markdown-it — с лицензиями |
+| `apps/windows/` | Windows: C# / .NET 9, WinForms, WebView2, [Markdig](https://github.com/xoofx/markdig) |
+| `apps/windows/MainForm.cs` | Окно, рендер Markdown, отдача файлов движку, навигация, автообновление, темы, место чтения |
+| `apps/windows/page.js`, `style.css` | Скрипт и оформление страницы: тема, подсветка и раскраска 1С, схемы, оглавление |
+| `apps/windows/setup.ps1`, `install.ps1`, `uninstall.ps1`, `release.ps1` | Установка готовых файлов / сборка и установка / удаление / архив релиза |
+| `apps/apple/` | macOS: Swift, AppKit, WebKit, markdown-it. `Package.swift` + `build.sh` собирают `MD Viewer.app` |
+| `apps/apple/macOS/` | Окно, меню, файлы, ссылки, место чтения |
+| `apps/apple/Web/` | Страница для WebKit: `reader.js`, `preview.js`, стили |
+| `.github/workflows/macos.yml` | Сборка Mac-версии на GitHub: вручную (архив во вкладке Artifacts) и при публикации релиза |
+| `tools/make_icon.py` | Иконка из одного исходника: `.ico` для Windows, `.icns` для Mac, `docs/icon.png` |
+| `tools/og/` | Баннер превью ссылки `docs/og.png` |
+| `docs/` | Сайт проекта на GitHub Pages |
 | `samples/` | Файлы для проверки; `samples/local/` — для закрытых тестов, в git не попадает |
 
-Настройки (окно, тема), кэш движка и журнал ошибок скриптов страницы (`errors.log`) — в `%LOCALAPPDATA%\md-viewer\`.
+**Windows.** Сборка и установка из исходников (нужен .NET SDK 9):
 
-Скрипты из `.md` блокирует политика CSP: выполняются только встроенные скрипты программы, помеченные случайным ключом (nonce). Проверено на `<script>`, `onerror=` и ссылках `javascript:`.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\apps\windows\install.ps1
+```
+
+Архив релиза — `apps/windows/release.ps1` (самодостаточная сборка в `dist/`).
+
+**macOS.** На Mac со Swift 5.9+ (Xcode 15+): `bash apps/apple/build.sh` → `dist/md-viewer-<версия>-macos.zip`. Без Mac — GitHub: Actions → macOS → Run workflow.
+
+**Релиз.** Поднять номер в `VERSION`, собрать Windows-архив, создать релиз с двумя Windows-архивами (`md-viewer-<версия>-win-x64.zip` и `md-viewer-win-x64.zip`). Mac-архивы GitHub соберёт и приложит сам. На архивы без версии в имени ведут постоянные ссылки `releases/latest/download/…` — с сайта и из README.
+
+Настройки (окно, тема, место чтения в `positions.json`), кэш движка и журнал ошибок скриптов страницы (`errors.log`) в Windows — в `%LOCALAPPDATA%\md-viewer\`.
+
+Скрипты из `.md` не выполняются: в Windows их блокирует политика CSP (работают только встроенные скрипты программы, помеченные случайным ключом), в macOS HTML внутри Markdown выключен, а страница открыта со строгой CSP.
 
 ## Лицензия
 
 MD Viewer распространяется по лицензии [MIT](LICENSE): пользуйтесь, меняйте и распространяйте свободно, сохраняя упоминание автора.
 
-Внутри используются highlight.js (BSD-3-Clause), Mermaid (MIT), Markdig (BSD-2-Clause), WebView2 SDK (BSD-3-Clause) и .NET (MIT) — их лицензии собраны в [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) и лежат рядом с программой после установки.
+Внутри используются highlight.js (BSD-3-Clause), Mermaid (MIT), Markdig (BSD-2-Clause), WebView2 SDK (BSD-3-Clause), .NET (MIT) и markdown-it (MIT, Mac-версия) — их лицензии собраны в [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) и лежат рядом с программой после установки.

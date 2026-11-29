@@ -3,6 +3,7 @@ using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Markdig;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Win32;
@@ -155,6 +156,7 @@ sealed class MainForm : Form
                 if (msg.StartsWith("error:", StringComparison.Ordinal)) LogError(currentFile, msg[6..]);
                 else if (msg == "copy-doc") CopyDocument();
                 else if (msg.StartsWith("copy:", StringComparison.Ordinal)) CopyText(msg[5..]);
+                else if (msg.StartsWith("pos:", StringComparison.Ordinal)) RememberPlace(msg[4..]);
                 else SetTheme(msg);
             }
             catch { }
@@ -189,7 +191,7 @@ sealed class MainForm : Form
                     ? firstRender.Result
                     : BuildPage(path);
                 reloadedOnce |= path == firstFile;
-                return Html(env, 200, html);
+                return Html(env, 200, WithPlace(html, path));
             }
 
             var bytes = ReadShared(path);
@@ -530,6 +532,64 @@ sealed class MainForm : Form
             return v is int i && i == 0;
         }
         catch { return false; }
+    }
+
+    // ---------- место чтения: файл открывается там, где его закрыли ----------
+    // %LOCALAPPDATA%\md-viewer\positions.json: путь файла → ближайший заголовок выше
+    // верха окна, отступ от него и прокрутка в пикселях (если заголовков нет).
+    // Страница присылает место при прокрутке ("pos:{...}") и получает его обратно в data-pos.
+
+    sealed record ReadingPlace(int Y, string Heading, int Offset, DateTime Seen);
+
+    const int MaxPlaces = 300; // старые места забываем, файл остаётся маленьким
+    static readonly object placesLock = new();
+    static Dictionary<string, ReadingPlace>? places;
+    static string PlacesFile => Path.Combine(AppDataDir, "positions.json");
+    static string PlaceKey(string path) => Path.GetFullPath(path).ToLowerInvariant();
+
+    static Dictionary<string, ReadingPlace> Places()
+    {
+        if (places != null) return places;
+        try { places = JsonSerializer.Deserialize<Dictionary<string, ReadingPlace>>(File.ReadAllText(PlacesFile)); }
+        catch { /* первый запуск или файл повреждён */ }
+        return places ??= new();
+    }
+
+    static string WithPlace(string html, string path)
+    {
+        ReadingPlace? p;
+        lock (placesLock) Places().TryGetValue(PlaceKey(path), out p);
+        if (p == null) return html;
+        var json = JsonSerializer.Serialize(new { y = p.Y, heading = p.Heading, offset = p.Offset });
+        const string tag = "<html lang=\"ru\"";
+        var i = html.IndexOf(tag, StringComparison.Ordinal);
+        return i < 0 ? html : html.Insert(i + 5, $" data-pos=\"{WebUtility.HtmlEncode(json)}\"");
+    }
+
+    void RememberPlace(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var r = doc.RootElement;
+            var path = UrlToPath(r.GetProperty("url").GetString() ?? "");
+            if (path == null || !IsMarkdown(path)) return;
+            var y = r.GetProperty("y").GetInt32();
+            var heading = r.GetProperty("heading").GetString() ?? "";
+            var offset = r.GetProperty("offset").GetInt32();
+            lock (placesLock)
+            {
+                var all = Places();
+                var key = PlaceKey(path);
+                if (y < 40) all.Remove(key); // в начале документа — помнить нечего
+                else all[key] = new ReadingPlace(y, heading.Length > 200 ? "" : heading, offset, DateTime.UtcNow);
+                foreach (var old in all.OrderByDescending(kv => kv.Value.Seen).Skip(MaxPlaces).Select(kv => kv.Key).ToList())
+                    all.Remove(old);
+                Directory.CreateDirectory(AppDataDir);
+                File.WriteAllText(PlacesFile, JsonSerializer.Serialize(all));
+            }
+        }
+        catch (Exception ex) { LogError(currentFile, "pos: " + ex.Message); }
     }
 
     static string BoundsFile => Path.Combine(AppDataDir, "window.txt");

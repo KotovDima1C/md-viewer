@@ -1,0 +1,36 @@
+# Сборка MD Viewer для macOS на маках GitHub.
+#  - вручную (Actions → macOS → Run workflow): архив появляется во вкладке Artifacts — для проверки до релиза;
+#  - при публикации релиза: архивы md-viewer-<версия>-macos.zip и md-viewer-macos.zip прикладываются к релизу.
+name: macOS
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: bash apps/apple/build.sh
+
+      - name: Keep the build for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: md-viewer-macos
+          path: dist/md-viewer-macos.zip
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          gh release upload "${{ github.event.release.tag_name }}" \
+            "dist/md-viewer-$version-macos.zip" dist/md-viewer-macos.zip --clobber

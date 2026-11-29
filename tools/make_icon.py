@@ -1,4 +1,5 @@
-"""Рисует иконку MD Viewer и сохраняет src/app.ico (16–256 px) и docs/icon.png.
+"""Рисует иконку MD Viewer и сохраняет apps/windows/app.ico (16–256 px),
+apps/apple/Resources/AppIcon.icns (macOS) и docs/icon.png (сайт).
 
 Дизайн: белый лист с загнутым углом и строками текста, поверх — плашка
 с надписью «.md» и «ягодным» градиентом (малиновый → фиолетовый).
@@ -94,13 +95,20 @@ def main() -> None:
     sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
     frames = [(small if s <= 24 else full).resize((s, s), Image.LANCZOS) for s in sizes]
 
-    ico = ROOT / "src" / "app.ico"
+    # Windows
+    ico = ROOT / "apps" / "windows" / "app.ico"
     frames[-1].save(ico, format="ICO", sizes=[(s, s) for s in sizes], append_images=frames[:-1])
 
+    # macOS (и в будущем iOS): .icns собирается из картинки 1024 px
+    icns = ROOT / "apps" / "apple" / "Resources" / "AppIcon.icns"
+    icns.parent.mkdir(parents=True, exist_ok=True)
+    full.save(icns, format="ICNS")
+
+    # сайт
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
     full.resize((256, 256), Image.LANCZOS).save(docs / "icon.png")
-    print("saved", ico, docs / "icon.png")
+    print("saved", ico, icns, docs / "icon.png")
 
 
 if __name__ == "__main__":

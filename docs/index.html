@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MD Viewer — просмотрщик Markdown с подсветкой кода 1С</title>
-<meta name="description" content="Лёгкий просмотрщик .md для Windows: код 1С в цветах Конфигуратора, схемы Mermaid, таблицы, оглавление. Открывается за доли секунды. Бесплатно, с открытым кодом.">
+<meta name="description" content="Лёгкий просмотрщик .md для Windows и macOS: код 1С в цветах Конфигуратора, схемы Mermaid, таблицы, оглавление. Открывается за доли секунды. Бесплатно, с открытым кодом.">
 <meta property="og:title" content="MD Viewer — Markdown, в котором код 1С выглядит как в Конфигураторе">
 <meta property="og:description" content="Двойной клик по .md — и через полсекунды документ открыт: код раскрашен, таблицы и схемы на месте.">
 <meta property="og:image" content="https://kotovdima1c.github.io/md-viewer/og.png">
@@ -131,6 +131,11 @@
   }
   .dl-count b { display: block; margin-top: 2px; font-size: 40px; font-weight: 700; }
   .dl-count[hidden] { display: none; }
+  /* ссылка на версию для другой системы — тихая, под кнопкой */
+  .alt-os { font-size: 15px; color: var(--ink-soft); }
+  .alt-os a { color: var(--ink-soft); }
+  .alt-os a:hover { color: var(--ink); }
+  [data-os-only][hidden] { display: none; }
   .cta small a { color: var(--ink-soft); }
 
   /* окно с кодом 1С — главный элемент страницы */
@@ -245,7 +250,7 @@
   <div class="wrap hero">
     <div>
       <h1>Markdown, в котором код 1С выглядит как в Конфигураторе</h1>
-      <p class="lead">MD Viewer — лёгкий просмотрщик .md для Windows. Двойной клик по файлу — и через полсекунды документ открыт: код раскрашен, таблицы и схемы на месте.</p>
+      <p class="lead">MD Viewer — лёгкий просмотрщик .md для Windows и macOS. Двойной клик по файлу — и через полсекунды документ открыт: код раскрашен, таблицы и схемы на месте.</p>
       <div class="cta">
         <div class="dl-row">
         <a class="download js-download" href="https://github.com/KotovDima1C/md-viewer/releases/latest/download/md-viewer-win-x64.zip">
@@ -255,6 +260,7 @@
         <div class="dl-count js-count" hidden>Скачано:<b>0</b></div>
         </div>
         <small><span class="js-meta">Для Windows 10 и 11, бесплатно</span>, с <a href="https://github.com/KotovDima1C/md-viewer">открытым кодом</a></small>
+        <small class="alt-os">Есть версия и для <a href="https://github.com/KotovDima1C/md-viewer/releases/latest" class="js-alt-os">macOS</a></small>
       </div>
     </div>
 
@@ -324,7 +330,7 @@
       <div class="section-head"><h2>И всё, что нужно для чтения</h2></div>
       <dl class="more">
         <div><dt>Оглавление сбоку</dt><dd>Полоски по заголовкам, текущий раздел подсвечивается. Наведите — раскроется список.</dd></div>
-        <div><dt>Три темы</dt><dd>Тёмная, светлая или как в Windows. Выбор запоминается, заголовок окна перекрашивается вместе со страницей.</dd></div>
+        <div><dt>Три темы</dt><dd>Тёмная, светлая или как в системе. Выбор запоминается, заголовок окна перекрашивается вместе со страницей.</dd></div>
         <div><dt>Ссылки между документами</dt><dd>Другие .md открываются в том же окне, назад — Alt+←. Сайты — в браузере.</dd></div>
         <div><dt>Поиск, масштаб, печать</dt><dd>Ctrl+F, Ctrl+колесо, Ctrl+P в PDF. Esc закрывает окно.</dd></div>
         <div><dt>Картинки и списки задач</dt><dd>Картинки по относительным путям, сноски, чекбоксы. Служебный YAML в начале файла скрыт.</dd></div>
@@ -337,19 +343,28 @@
     <div class="wrap">
       <div class="section-head">
         <h2>Установка за минуту</h2>
-        <p>Права администратора не нужны, .NET ставить не нужно — он уже внутри.</p>
+        <p data-os-only="win">Права администратора не нужны, .NET ставить не нужно — он уже внутри.</p>
+        <p data-os-only="mac" hidden>Нужна macOS 14 Sonoma или новее. Работает на Apple Silicon и Intel.</p>
       </div>
-      <ol class="steps">
+      <ol class="steps" data-os-only="win">
         <li><p><b>Скачайте архив и распакуйте его</b> в любую папку.</p></li>
         <li><p><b>Запустите setup.cmd.</b> Программа установится и станет открывать файлы .md. Обновление — тот же setup.cmd поверх.</p></li>
         <li><p><b>Если .md по-прежнему открывает другая программа</b> — правый клик по файлу, «Открыть с помощью», «Выбрать другое приложение», MD Viewer, «Всегда».</p></li>
       </ol>
-      <p class="note">Программа не подписана сертификатом, поэтому Windows может показать «Система Windows защитила ваш компьютер». Нажмите «Подробнее» и «Выполнить в любом случае».</p>
+      <p class="note" data-os-only="win">Программа не подписана сертификатом, поэтому Windows может показать «Система Windows защитила ваш компьютер». Нажмите «Подробнее» и «Выполнить в любом случае».</p>
+      <ol class="steps" data-os-only="mac" hidden>
+        <li><p><b>Скачайте архив и распакуйте его</b> двойным кликом.</p></li>
+        <li><p><b>Перетащите MD Viewer в «Программы».</b></p></li>
+        <li><p><b>Разрешите первый запуск.</b> macOS сообщит, что не может проверить разработчика. Откройте «Системные настройки», «Конфиденциальность и безопасность» и нажмите «Всё равно открыть». Дальше программа запускается как обычно.</p></li>
+        <li><p><b>Чтобы .md открывались двойным кликом</b>: правый клик по файлу, «Свойства», в разделе «Открыть в программе» выберите MD Viewer и нажмите «Изменить всё».</p></li>
+      </ol>
+      <p class="note" data-os-only="mac" hidden>Программа не подписана сертификатом Apple, поэтому первый запуск нужно разрешить вручную. Это делается один раз.</p>
       <div class="cta final">
         <a class="download js-download" href="https://github.com/KotovDima1C/md-viewer/releases/latest/download/md-viewer-win-x64.zip">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="js-label">Скачать последнюю версию</span>
         </a>
+        <small class="alt-os">Есть версия и для <a href="https://github.com/KotovDima1C/md-viewer/releases/latest" class="js-alt-os">macOS</a></small>
         <small><a href="https://github.com/KotovDima1C/md-viewer/releases">Все версии и что в них нового</a></small>
       </div>
     </div>
@@ -410,19 +425,44 @@
     update();
   })();
 
-  // Номер и размер последней версии — из GitHub. Ссылка на архив работает и без этого.
+  // Кнопка «Скачать» — под систему посетителя: Mac получает версию для macOS, остальные — для Windows.
+  // Ниже кнопки — тихая ссылка на другую систему: она переключает кнопку и шаги установки.
+  // Номер и размер последней версии — из GitHub. Ссылки на архивы работают и без этого.
   (function () {
+    var BASE = 'https://github.com/KotovDima1C/md-viewer/releases/latest/download/';
+    var OS = {
+      win: { file: 'md-viewer-win-x64.zip', meta: 'Для Windows 10 и 11', name: 'Windows' },
+      mac: { file: 'md-viewer-macos.zip', meta: 'Для macOS 14 и новее', name: 'macOS' }
+    };
+    var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent;
+    var os = /mac|iphone|ipad/i.test(platform) ? 'mac' : 'win';
+    var release = null;
+
+    function apply() {
+      var o = OS[os], other = OS[os === 'mac' ? 'win' : 'mac'];
+      var asset = release && (release.assets || []).filter(function (a) { return a.name === o.file; })[0];
+      // Релиз только что вышел, а архив для Mac ещё собирается — ведём на страницу релизов
+      var href = !release || asset ? BASE + o.file : 'https://github.com/KotovDima1C/md-viewer/releases';
+      var size = asset ? ', ' + Math.round(asset.size / 1048576) + ' МБ' : '';
+      document.querySelectorAll('.js-download').forEach(function (a) { a.href = href; });
+      document.querySelectorAll('.js-meta').forEach(function (el) { el.textContent = o.meta + size + ', бесплатно'; });
+      document.querySelectorAll('.js-alt-os').forEach(function (a) { a.textContent = other.name; });
+      document.querySelectorAll('[data-os-only]').forEach(function (el) { el.hidden = el.getAttribute('data-os-only') !== os; });
+    }
+
+    document.querySelectorAll('.js-alt-os').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); os = os === 'mac' ? 'win' : 'mac'; apply(); });
+    });
+    apply();
+
     fetch('https://api.github.com/repos/KotovDima1C/md-viewer/releases/latest')
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (rel) {
         if (!rel || !rel.tag_name) return;
+        release = rel;
         var v = rel.tag_name.replace(/^v/, '');
-        var asset = (rel.assets || []).filter(function (a) { return a.name === 'md-viewer-win-x64.zip'; })[0];
         document.querySelectorAll('.js-label').forEach(function (el) { el.textContent = 'Скачать MD Viewer ' + v; });
-        if (asset) {
-          var mb = Math.round(asset.size / 1048576);
-          document.querySelectorAll('.js-meta').forEach(function (el) { el.textContent = 'Для Windows 10 и 11, ' + mb + ' МБ, бесплатно'; });
-        }
+        apply();
       })
       .catch(function () {});
 

@@ -344,6 +344,54 @@
   window.addEventListener('scroll', scheduleOverlap, { passive: true });
   window.addEventListener('resize', scheduleOverlap); // в том числе после отрисовки схем
 
+  // ---------- Место чтения: закрыл файл, открыл снова — на том же месте ----------
+  // Запоминаем ближайший заголовок выше верха окна и отступ от него: схемы и таблицы
+  // дорисовываются не сразу, и «голая» прокрутка в пикселях уехала бы. Программа хранит
+  // место в %LOCALAPPDATA%\md-viewer\positions.json и отдаёт его странице в data-pos.
+  (function () {
+    var allHeads = document.querySelectorAll('.markdown-body h1[id], .markdown-body h2[id], .markdown-body h3[id], .markdown-body h4[id]');
+    var place = function () {
+      var y = window.scrollY, heading = '', offset = 0;
+      for (var i = 0; i < allHeads.length; i++) {
+        var t = allHeads[i].getBoundingClientRect().top;
+        if (t <= 1) { heading = allHeads[i].id; offset = t; } else break;
+      }
+      return { url: location.href.split('#')[0], y: Math.round(y), heading: heading, offset: Math.round(offset) };
+    };
+    var send = function () {
+      try { window.chrome.webview.postMessage('pos:' + JSON.stringify(place())); } catch (e) { }
+    };
+
+    // Вернуть на место: не при обновлении страницы и не при переходе назад/вперёд
+    // (там браузер сам помнит прокрутку), не при переходе по ссылке на раздел (#якорь).
+    var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+    var saved = null;
+    try { saved = JSON.parse(root.getAttribute('data-pos') || 'null'); } catch (e) { }
+    if (saved && !location.hash && nav.type !== 'reload' && nav.type !== 'back_forward') {
+      var touched = false;
+      var restore = function () {
+        if (touched) return;
+        var h = saved.heading && document.getElementById(saved.heading);
+        var y = h ? h.getBoundingClientRect().top + window.scrollY - saved.offset : saved.y;
+        window.scrollTo(0, Math.max(0, y));
+      };
+      restore();
+      // Схемы Mermaid и подсветка дорисовываются позже и сдвигают текст — поправляем,
+      // пока человек сам не начал листать
+      [150, 500, 1200, 2500].forEach(function (ms) { setTimeout(restore, ms); });
+      ['wheel', 'keydown', 'pointerdown', 'touchstart'].forEach(function (ev) {
+        window.addEventListener(ev, function () { touched = true; }, { passive: true, once: true });
+      });
+    }
+
+    var timer = 0;
+    window.addEventListener('scroll', function () {
+      clearTimeout(timer);
+      timer = setTimeout(send, 600);
+    }, { passive: true });
+    window.addEventListener('pagehide', function () { clearTimeout(timer); send(); });
+  })();
+
   // ---------- Оглавление: полоски слева, при наведении — список ----------
   var heads = Array.prototype.filter.call(
     document.querySelectorAll('.markdown-body h1, .markdown-body h2, .markdown-body h3'),

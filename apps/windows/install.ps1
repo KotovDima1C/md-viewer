@@ -2,8 +2,8 @@
 # Needs .NET SDK 9; the installed app needs .NET Desktop Runtime 9 (comes with the SDK).
 $ErrorActionPreference = 'Stop'
 
-$out = Join-Path $PSScriptRoot 'src\bin\publish'
-dotnet publish (Join-Path $PSScriptRoot 'src\MdViewer.csproj') -c Release -o $out --nologo
+$out = Join-Path $PSScriptRoot 'bin\publish'
+dotnet publish (Join-Path $PSScriptRoot 'MdViewer.csproj') -c Release -o $out --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 
 & (Join-Path $PSScriptRoot 'setup.ps1') -From $out

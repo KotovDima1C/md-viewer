@@ -4,3 +4,7 @@ obj/
 .vs/
 dist/
 samples/local/
+
+# Swift (macOS)
+.build/
+*.xcodeproj/xcuserdata/
