@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru" data-theme-mode="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src mdviewer:; style-src mdviewer: 'unsafe-inline'; img-src mdviewer:; base-uri 'none'; form-action 'none'">
+  <title>MD Viewer</title>
+  <link rel="stylesheet" href="highlight.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="preview.css">
+  <script src="markdown-it.min.js" defer></script>
+  <script src="footnotes.js" defer></script>
+  <script src="reader.js" defer></script>
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <div class="theme-toggle" role="group" aria-label="Цветовая схема">
+    <button type="button" data-mode="dark" aria-label="Ночь" title="Ночь">🌙</button>
+    <button type="button" data-mode="light" aria-label="День" title="День">☀️</button>
+    <button type="button" data-mode="system" aria-label="Как в macOS" title="Как в macOS">⚙️</button>
+  </div>
+  <button class="copy-doc" type="button" title="Скопировать исходный Markdown"><span>Копировать</span></button>
+  <article class="markdown-body" aria-label="Документ Markdown" aria-busy="true"></article>
+</body>
+</html>
