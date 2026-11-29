@@ -80,6 +80,14 @@
 
 Нужна macOS 14 Sonoma или новее, Apple Silicon или Intel. Mac-версию написал [Павел Апарин](https://github.com/pavel-aparin).
 
+**Одной командой в Терминале** (без предупреждений при запуске; обновление — та же команда):
+
+```bash
+curl -fsSL https://github.com/KotovDima1C/md-viewer/releases/latest/download/md-viewer-macos.zip -o /tmp/md-viewer.zip && ditto -x -k /tmp/md-viewer.zip /Applications && rm /tmp/md-viewer.zip
+```
+
+**Или вручную:**
+
 1. Скачайте архив `md-viewer-<версия>-macos.zip` со страницы [Releases](https://github.com/KotovDima1C/md-viewer/releases/latest) и распакуйте.
 2. Перетащите **MD Viewer** в «Программы».
 3. Первый запуск: macOS сообщит, что не может проверить разработчика. Откройте «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть». Это нужно один раз: программа не подписана сертификатом Apple.
