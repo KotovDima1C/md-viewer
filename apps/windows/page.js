@@ -392,6 +392,51 @@
     window.addEventListener('pagehide', function () { clearTimeout(timer); send(); });
   })();
 
+  // ---------- Новая версия: плашка над документом ----------
+  // Страница спрашивает окно ("update?"), окно раз в сутки сверяется с GitHub и, если вышла
+  // версия новее, присылает { type: 'update', version, current, notes } — notes уже HTML.
+  (function () {
+    var wv = window.chrome && window.chrome.webview;
+    if (!wv) return;
+    wv.addEventListener('message', function (e) {
+      var d = e.data;
+      if (!d || d.type !== 'update' || document.querySelector('.update-note')) return;
+      var article = document.querySelector('.markdown-body');
+      if (!article) return;
+      var box = document.createElement('aside');
+      box.className = 'update-note';
+      box.setAttribute('aria-label', 'Новая версия');
+      box.innerHTML =
+        '<div class="un-head"><span class="un-title"></span><span class="un-mine"></span>' +
+        '<button type="button" class="un-close" data-act="hide" title="Скрыть до завтра" aria-label="Скрыть до завтра">×</button></div>' +
+        (d.notes ? '<div class="un-notes">' + d.notes + '</div>' : '') +
+        '<div class="un-actions">' +
+        '<button type="button" class="un-main" data-act="get" title="Архив для Windows: распакуйте и запустите setup.cmd">Скачать</button>' +
+        '<button type="button" data-act="notes">Что нового целиком</button>' +
+        '<button type="button" data-act="skip"></button></div>';
+      box.querySelector('.un-title').textContent = 'Вышла MD Viewer ' + d.version;
+      box.querySelector('.un-mine').textContent = '· у вас ' + d.current;
+      box.querySelector('[data-act="skip"]').textContent = 'Не напоминать про ' + d.version;
+
+      // Плашка встаёт над текстом; если человек уже читает середину — текст не должен прыгнуть
+      var shift = function (change) {
+        var y = window.scrollY, h = root.scrollHeight;
+        change();
+        if (y > 0) window.scrollTo(0, Math.max(0, y + root.scrollHeight - h));
+        window.dispatchEvent(new Event('resize'));
+      };
+      box.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-act]');
+        if (!b) return;
+        var act = b.getAttribute('data-act');
+        wv.postMessage('update-' + act);
+        if (act === 'hide' || act === 'skip') shift(function () { box.remove(); });
+      });
+      shift(function () { article.parentNode.insertBefore(box, article); });
+    });
+    wv.postMessage('update?');
+  })();
+
   // ---------- Оглавление: полоски слева, при наведении — список ----------
   var heads = Array.prototype.filter.call(
     document.querySelectorAll('.markdown-body h1, .markdown-body h2, .markdown-body h3'),

@@ -57,7 +57,7 @@ sealed class MainForm : Form
         return r.ReadToEnd();
     }
 
-    static readonly string AppDataDir =
+    internal static readonly string AppDataDir =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "md-viewer");
 
     // Контроллер движка создаём сами (без WinForms-обёртки), чтобы получать нажатия клавиш:
@@ -157,6 +157,7 @@ sealed class MainForm : Form
                 else if (msg == "copy-doc") CopyDocument();
                 else if (msg.StartsWith("copy:", StringComparison.Ordinal)) CopyText(msg[5..]);
                 else if (msg.StartsWith("pos:", StringComparison.Ordinal)) RememberPlace(msg[4..]);
+                else if (msg.StartsWith("update", StringComparison.Ordinal)) OnUpdateMessage(msg);
                 else SetTheme(msg);
             }
             catch { }
@@ -413,7 +414,38 @@ sealed class MainForm : Form
         _ => "application/octet-stream",
     };
 
-    static string Title(string path) => Path.GetFileName(path) + " — MD Viewer";
+    // Версия в заголовке видна на любом скриншоте — сразу понятно, какая сборка у человека.
+    // Номер приходит из файла VERSION через <Version> в MdViewer.csproj.
+    internal static readonly string AppVersion =typeof(MainForm).Assembly.GetName().Version?.ToString(3) ?? "";
+
+    static string Title(string path) => Path.GetFileName(path) + " — MD Viewer " + AppVersion;
+
+    // ---------- новая версия: плашка над документом ----------
+    // Страница после загрузки спрашивает "update?", окно отвечает данными для плашки (если есть что показать).
+    // Кнопки плашки: update-get — скачать архив, update-notes — страница релиза,
+    // update-hide — крестик (до завтра), update-skip — не напоминать про эту версию.
+
+    void OnUpdateMessage(string msg)
+    {
+        switch (msg)
+        {
+            case "update?": _ = SendUpdateNotice(); break;
+            case "update-get": OpenOutside(Updates.DownloadUrl); break;
+            case "update-notes": OpenOutside(Updates.ReleaseUrl); break;
+            case "update-hide": Updates.Hide(); break;
+            case "update-skip": Updates.Skip(); break;
+        }
+    }
+
+    async Task SendUpdateNotice()
+    {
+        try
+        {
+            var json = await Updates.NoticeAsync(AppVersion);
+            if (json != null) Core?.PostWebMessageAsJson(json);
+        }
+        catch (Exception ex) { LogError(currentFile, "update: " + ex.Message); }
+    }
 
     // ---------- копирование всего документа ----------
 
