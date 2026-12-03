@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Markdig;
+using Markdig.Extensions.AutoIdentifiers;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Win32;
 
@@ -25,7 +26,12 @@ sealed class MainForm : Form
     static readonly string[] MarkdownExt = [".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".mdwn"];
 
     static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-        .UseAdvancedExtensions()   // таблицы, списки задач, сноски, автоссылки, якоря заголовков…
+        // Якоря заголовков как на GitHub: «## 1. Настройка окружения» → #1-настройка-окружения.
+        // По умолчанию Markdig выкидывает кириллицу (получается #section-1) и ведущие цифры —
+        // ссылки на разделы русских документов не срабатывали. Подключить до UseAdvancedExtensions:
+        // второй раз то же расширение не добавляется, остаётся наше.
+        .UseAutoIdentifiers(AutoIdentifierOptions.GitHub)
+        .UseAdvancedExtensions()   // таблицы, списки задач, сноски, автоссылки…
         .UseYamlFrontMatter()      // не показывать служебный блок --- … --- в начале файла
         .Build();
 
@@ -145,7 +151,14 @@ sealed class MainForm : Form
         core.AddWebResourceRequestedFilter(Origin + "*", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += (_, e) => e.Response = Serve(env: core.Environment, e.Request.Uri);
         core.NavigationStarting += OnNavigationStarting;
-        core.NewWindowRequested += (_, e) => { e.Handled = true; OpenOutside(e.Uri); };
+        core.NewWindowRequested += (_, e) =>
+        {
+            e.Handled = true;
+            var uri = e.Uri;
+            // Переход — уже после выхода из обработчика: изнутри него движок обрывает навигацию
+            // вместе с отменённым окном (страница «Не удается открыть эту страницу»)
+            BeginInvoke(() => OnNewWindowRequested(uri));
+        };
         core.SourceChanged += (_, _) => OnPageChanged(core.Source);
         core.WebMessageReceived += (_, e) =>
         {
@@ -280,6 +293,17 @@ sealed class MainForm : Form
             return;
         }
         if (uri.Scheme is "http" or "https" or "mailto") OpenOutside(e.Uri);
+    }
+
+    // Ctrl+клик, клик средней кнопкой, target="_blank". Раньше любая такая ссылка уходила в браузер —
+    // и ссылка на соседний .md превращалась в нерабочий https://md.local/… Теперь внутренние ссылки
+    // идут обычным путём (OnNavigationStarting: .md — в этом окне, прочие файлы — своей программой),
+    // в браузер — только сайты и почта.
+    void OnNewWindowRequested(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return;
+        if (uri.Host == Host && uri.Scheme == "https") Core?.Navigate(url);
+        else if (uri.Scheme is "http" or "https" or "mailto") OpenOutside(url);
     }
 
     void OnPageChanged(string url)
