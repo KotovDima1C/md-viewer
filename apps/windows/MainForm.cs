@@ -72,6 +72,8 @@ sealed class MainForm : Form
     CoreWebView2? Core => ctl?.CoreWebView2;
     // Тема: system / light / dark. Хранится в %LOCALAPPDATA%\md-viewer\theme.txt
     static volatile string themeMode = LoadThemeMode();
+    // Содержание закреплено панелью слева (кнопка «Закрепить» в карточке). %LOCALAPPDATA%\md-viewer\toc.txt
+    static volatile bool tocPinned = LoadTocPinned();
     static readonly string Nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
     readonly System.Windows.Forms.Timer reloadTimer = new() { Interval = 150 };
     readonly Task<string> firstRender;
@@ -171,6 +173,7 @@ sealed class MainForm : Form
                 else if (msg.StartsWith("copy:", StringComparison.Ordinal)) CopyText(msg[5..]);
                 else if (msg.StartsWith("pos:", StringComparison.Ordinal)) RememberPlace(msg[4..]);
                 else if (msg.StartsWith("update", StringComparison.Ordinal)) OnUpdateMessage(msg);
+                else if (msg.StartsWith("toc-pin:", StringComparison.Ordinal)) SetTocPinned(msg == "toc-pin:1");
                 else SetTheme(msg);
             }
             catch { }
@@ -231,7 +234,7 @@ sealed class MainForm : Form
     }
 
     static string Page(string title, string body) =>
-        $"<!doctype html><html lang=\"ru\" data-theme-mode=\"{themeMode}\"><head><meta charset=\"utf-8\">" +
+        $"<!doctype html><html lang=\"ru\" data-theme-mode=\"{themeMode}\"{(tocPinned ? " data-toc=\"pinned\"" : "")}><head><meta charset=\"utf-8\">" +
         $"<meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'nonce-{Nonce}'; object-src 'none'; base-uri 'none'\">" +
         $"<title>{WebUtility.HtmlEncode(title)}</title><style>{Css.Value}</style></head>" +
         $"<body>{ThemeToggle}<article class=\"markdown-body\">{body}</article>" +
@@ -519,6 +522,24 @@ sealed class MainForm : Form
         }
         catch { }
         return "system";
+    }
+
+    // ---------- закреплённое содержание ----------
+
+    static string TocFile => Path.Combine(AppDataDir, "toc.txt");
+
+    static bool LoadTocPinned()
+    {
+        try { return File.ReadAllText(TocFile).Trim() == "pinned"; }
+        catch { return false; }
+    }
+
+    // Страница уже перестроилась сама; здесь только запоминаем выбор для следующих файлов
+    static void SetTocPinned(bool pinned)
+    {
+        if (pinned == tocPinned) return;
+        tocPinned = pinned;
+        try { Directory.CreateDirectory(AppDataDir); File.WriteAllText(TocFile, pinned ? "pinned" : "hover"); } catch { }
     }
 
     static CoreWebView2PreferredColorScheme SchemeFor(string mode) => mode switch

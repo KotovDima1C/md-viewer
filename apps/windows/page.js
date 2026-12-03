@@ -437,35 +437,80 @@
     wv.postMessage('update?');
   })();
 
-  // ---------- Оглавление: полоски слева, при наведении — список ----------
+  // ---------- Содержание: полоски слева, при наведении — карточка; можно закрепить панелью ----------
+  // Кнопка «Закрепить» в шапке карточки превращает её в панель-дерево слева: у разделов с
+  // подразделами стрелки ▾/▸, текущий раздел сам раскрывается при прокрутке. Выбор хранит программа
+  // (%LOCALAPPDATA%\md-viewer\toc.txt) и сразу отдаёт его в <html data-toc="pinned"> — текст не прыгает.
+  // В узком окне закреплённая панель временно снова становится полосками (это делают стили).
   var heads = Array.prototype.filter.call(
-    document.querySelectorAll('.markdown-body h1, .markdown-body h2, .markdown-body h3'),
+    document.querySelectorAll('.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4'),
     function (h) { return h.id && h.textContent.trim(); });
-  if (heads.length < 2) return;
+  if (heads.length < 2) { root.removeAttribute('data-toc'); return; } // содержанию нечего показывать — без отступа
 
   var top = Math.min.apply(null, heads.map(function (h) { return +h.tagName.charAt(1); }));
+  var levels = heads.map(function (h) { return +h.tagName.charAt(1) - top; }); // 0 — верхний уровень документа
   var toc = document.createElement('nav');
   toc.className = 'toc';
-  toc.setAttribute('aria-label', 'Оглавление');
+  toc.setAttribute('aria-label', 'Содержание');
   var rail = document.createElement('div');
   rail.className = 'toc-rail';
   var panel = document.createElement('div');
   panel.className = 'toc-panel';
-  var bars = [], links = [];
 
-  heads.forEach(function (h) {
-    var level = 'l' + (+h.tagName.charAt(1) - top); // l0 — верхний уровень документа
+  var PIN_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<path d="M15 4.5 19.5 9l-3 1.5-3.5 3.5.5 4-1.5 1.5-4-4L4 19.5M8 15l-4-4 1.5-1.5 4 .5L13 6.5 14.5 3.5" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var head = document.createElement('div');
+  head.className = 'toc-head';
+  head.innerHTML = '<span>Содержание</span><button type="button" class="toc-pin">' + PIN_ICON + '<span></span></button>';
+  panel.appendChild(head);
+  var pinBtn = head.querySelector('.toc-pin');
+  var isPinned = function () { return root.getAttribute('data-toc') === 'pinned'; };
+  var showPin = function () {
+    var on = isPinned();
+    pinBtn.lastChild.textContent = on ? 'Открепить' : 'Закрепить';
+    pinBtn.title = on ? 'Вернуть полоски: содержание по наведению' : 'Держать содержание открытым панелью слева';
+    pinBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  };
+  showPin();
+  pinBtn.addEventListener('click', function () {
+    var on = !isPinned();
+    if (on) root.setAttribute('data-toc', 'pinned'); else root.removeAttribute('data-toc');
+    try { chrome.webview.postMessage('toc-pin:' + (on ? 1 : 0)); } catch (e) { }
+    pinBtn.blur(); // иначе после «Открепить» карточка остаётся открытой из-за фокуса
+    showPin();
+    window.dispatchEvent(new Event('resize')); // колонка текста сдвинулась: таблицы, схемы, оглавление
+    revealActive();
+  });
+
+  var bars = [], links = [], collapsed = [];
+  heads.forEach(function (h, index) {
+    var level = levels[index];
     var bar = document.createElement('span');
-    bar.className = 'toc-bar ' + level;
+    bar.className = 'toc-bar l' + level;
     rail.appendChild(bar);
     bars.push(bar);
 
     var a = document.createElement('a');
-    a.className = 'toc-link ' + level;
+    a.className = 'toc-link l' + level;
     a.href = '#' + h.id;
-    a.textContent = h.textContent.trim();
-    a.title = a.textContent;
-    var index = links.length;
+    var chev = document.createElement('span');
+    chev.className = 'toc-chev';
+    if (index + 1 < heads.length && levels[index + 1] > level) { // есть подразделы — ветку можно свернуть
+      chev.title = 'Свернуть или развернуть раздел';
+      chev.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation(); // не переходить к разделу
+        collapsed[index] = !collapsed[index];
+        applyCollapse();
+      });
+    }
+    var label = document.createElement('span');
+    label.className = 'toc-text';
+    label.textContent = h.textContent.trim();
+    a.appendChild(chev);
+    a.appendChild(label);
+    a.title = label.textContent;
     a.addEventListener('click', function (e) {
       e.preventDefault();
       picked = index; // в конце документа подсвечивать выбранный раздел, а не последний
@@ -475,10 +520,43 @@
     });
     panel.appendChild(a);
     links.push(a);
+    collapsed.push(false);
   });
   toc.appendChild(rail);
   toc.appendChild(panel);
   document.body.appendChild(toc);
+
+  // Свёрнутая ветка прячет всё, что глубже неё, до следующего раздела того же или верхнего уровня.
+  // Прятать — дело стилей и только в закреплённой панели; в карточке список всегда полный.
+  function applyCollapse() {
+    var hideDeeper = 99;
+    for (var i = 0; i < links.length; i++) {
+      if (levels[i] <= hideDeeper) hideDeeper = 99;
+      var hidden = levels[i] > hideDeeper;
+      links[i].classList.toggle('toc-hidden', hidden);
+      var c = links[i].firstChild;
+      c.classList.toggle('collapsed', !!collapsed[i]); // стрелка ▾ / ▸ рисуется стилями
+      if (!hidden && collapsed[i]) hideDeeper = levels[i];
+    }
+  }
+  // Текущий раздел внутри свёрнутой ветки — раскрыть все ветки над ним
+  function expandTo(i) {
+    var lv = levels[i], changed = false;
+    for (var j = i - 1; j >= 0 && lv > 0; j--) {
+      if (levels[j] >= lv) continue;
+      if (collapsed[j]) { collapsed[j] = false; changed = true; }
+      lv = levels[j];
+    }
+    if (changed) applyCollapse();
+  }
+  // Прокрутить сам список к текущему пункту (страницу не трогаем); шапка списка стоит сверху
+  function revealActive() {
+    var a = links[current];
+    if (!a || !a.offsetHeight) return;
+    var y = a.offsetTop - head.offsetHeight, h = a.offsetHeight, view = panel.clientHeight - head.offsetHeight;
+    if (y < panel.scrollTop) panel.scrollTop = y - 6;
+    else if (y + h > panel.scrollTop + view) panel.scrollTop = y + h - view + 6;
+  }
 
   // Активный раздел — последний заголовок, ушедший выше верхней трети экрана
   var current = -1, picked = -1;
@@ -497,6 +575,8 @@
     bars[idx].classList.add('active');
     links[idx].classList.add('active');
     current = idx;
+    expandTo(idx);
+    if (isPinned()) revealActive();
   }
 
   var pending = false; // не чаще одного пересчёта на кадр — прокрутка не тормозит
@@ -511,13 +591,7 @@
     window.addEventListener(ev, function () { picked = -1; }, { passive: true });
   });
   window.addEventListener('resize', schedule);
-  toc.addEventListener('mouseenter', function () {
-    // В длинном оглавлении прокрутить сам список к текущему пункту (страницу не трогаем)
-    var a = links[current];
-    if (!a) return;
-    var y = a.offsetTop, h = a.offsetHeight, view = panel.clientHeight;
-    if (y < panel.scrollTop) panel.scrollTop = y - 6;
-    else if (y + h > panel.scrollTop + view) panel.scrollTop = y + h - view + 6;
-  });
+  toc.addEventListener('mouseenter', function () { if (!isPinned()) revealActive(); });
+  applyCollapse();
   update();
 })();
