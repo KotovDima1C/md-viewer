@@ -35,6 +35,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\core\controls.css" LogicalName="controls.css" />
+    <EmbeddedResource Include="..\..\core\controls.js" LogicalName="controls.js" />
     <EmbeddedResource Include="style.css" LogicalName="style.css" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
     <EmbeddedResource Include="page.js" LogicalName="page.js" />

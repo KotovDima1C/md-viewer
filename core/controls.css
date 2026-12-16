@@ -1,0 +1,98 @@
+/* Для двух кругов и раскрытия вправо оставляем 98 + 18 + 16 = 132px.
+   Если поля недостаточно, сначала сдвигаем колонку, затем сужаем её.
+   Широкие схемы и таблицы по-прежнему центрируются относительно окна. */
+@media screen and (min-width: 600px) {
+  html body {
+    --extra-right: clamp(0px, calc(860px + 2 * 132px + var(--sidebar, 0px) - 100vw), 92px);
+    padding-right: calc(40px + var(--extra-right));
+  }
+  .markdown-body :is(.mermaid-box:not(.mermaid-error), .table-wrap.table-wide) {
+    left: calc(50% + var(--extra-right) / 2);
+  }
+}
+
+.theme-toggle, .copy-doc, .copy-code {
+  --diameter: 34px;
+  --expanded: 98px;
+  width: var(--diameter); height: var(--diameter);
+}
+:is(.theme-toggle, .copy-doc, .copy-code) svg { display: block; pointer-events: none; }
+.theme-toggle, .copy-doc {
+  position: fixed; z-index: 10;
+  left: min(calc(100% - var(--expanded) - 18px), calc((100% + var(--sidebar, 0px)) / 2 + 430px + 24px));
+  opacity: .6;
+}
+.theme-toggle.over-diagram, .copy-doc.over-diagram { opacity: .25; }
+.theme-toggle {
+  top: 24px;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  transition: opacity .18s ease;
+}
+/* Область наведения расширяется сразу, фон и кнопки плавно догоняют. */
+.theme-toggle.open { width: var(--expanded); opacity: 1; }
+.theme-toggle::before, .theme-toggle::after {
+  content: ""; position: absolute; pointer-events: none;
+}
+.theme-toggle::before {
+  inset: 0 auto 0 0; width: var(--diameter); box-sizing: border-box;
+  background: var(--soft); border: 1px solid var(--border); border-radius: 17px;
+  transition: width .2s ease;
+}
+.theme-toggle.open::before { width: 100%; }
+.theme-toggle::after {
+  left: 5px; top: 5px; width: 24px; height: 24px; border-radius: 50%;
+  background: linear-gradient(135deg, #e11d48, #9333ea);
+  box-shadow: 0 2px 8px -2px rgba(147, 51, 234, .5);
+  transition: transform .2s ease;
+}
+.theme-toggle.open::after { transform: translateX(var(--drag, var(--selected))); }
+.theme-toggle.dragging::after { transition: none; }
+.theme-toggle button {
+  position: absolute; z-index: 1; top: 1px; left: 1px;
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; background: transparent;
+  color: var(--muted);
+  visibility: hidden; opacity: 0;
+  transition: transform .2s ease, opacity .15s ease, visibility 0s .15s;
+}
+.theme-toggle.open button { transform: translateX(var(--slot)); visibility: visible; transition-delay: 0s; opacity: .6; }
+.theme-toggle button[aria-pressed="true"], .theme-toggle.open button:hover,
+.theme-toggle.open button:focus-visible { visibility: visible; transition-delay: 0s; opacity: 1; }
+.theme-toggle button[aria-pressed="true"] { z-index: 2; cursor: grab; color: white; }
+.theme-toggle.dragging, .theme-toggle.dragging button { cursor: grabbing; }
+.theme-toggle button:focus-visible, .copy-doc:focus-visible, .copy-code:focus-visible {
+  outline: 2px solid var(--link); outline-offset: 2px;
+}
+
+/* У документа кнопка видна всегда, у кода — при наведении на блок. */
+.code-box { position: relative; }
+.code-box > pre { margin-bottom: 16px; }
+.copy-doc, .copy-code {
+  display: grid; place-items: center; overflow: hidden;
+  padding: 0;
+  border-radius: 17px; border: 1px solid var(--border);
+  background: var(--soft); color: var(--muted); cursor: pointer;
+  font: 600 12px/1 "Segoe UI", system-ui, sans-serif;
+  transition: width .2s ease, opacity .15s ease;
+}
+.copy-doc { top: 64px; }
+.copy-code { position: absolute; top: 8px; left: max(0px, calc(100% - var(--expanded) - 8px)); opacity: 0; }
+.code-box:hover .copy-code { opacity: .85; }
+:is(.copy-doc, .copy-code) > :is(svg, span) {
+  grid-area: 1 / 1; min-width: 0; white-space: nowrap; transition: opacity .12s;
+}
+:is(.copy-doc, .copy-code) span { opacity: 0; }
+:is(.copy-doc, .copy-code):is(:hover, :focus-visible, .copied) {
+  width: var(--expanded); color: var(--fg); opacity: 1;
+}
+:is(.copy-doc, .copy-code):lang(en):is(:hover, :focus-visible, .copied) { width: 72px; }
+:is(.copy-doc, .copy-code):is(:hover, :focus-visible, .copied) svg { opacity: 0; }
+:is(.copy-doc, .copy-code):is(:hover, :focus-visible, .copied) span {
+  opacity: 1; transition-delay: .08s;
+}
+:is(.copy-doc, .copy-code).copied { color: #16a34a; border-color: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle, .theme-toggle::before, .theme-toggle::after, .theme-toggle button,
+  .copy-doc, .copy-code, :is(.copy-doc, .copy-code) > :is(svg, span) { transition: none; }
+}

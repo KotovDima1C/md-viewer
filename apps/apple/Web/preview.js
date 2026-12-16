@@ -6,14 +6,7 @@
   const article = document.querySelector('.markdown-body');
   const renderImage = markdown.renderer.rules.image;
   const scripts = new Map();
-  const themeButtons = document.querySelectorAll('.theme-toggle button');
-  window.setThemeIndicator = mode => {
-    document.documentElement.dataset.themeMode = mode;
-    themeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-  };
-  themeButtons.forEach(button => button.addEventListener('click', () => {
-    window.webkit.messageHandlers.theme.postMessage(button.dataset.mode);
-  }));
+  window.setupCopyButtons = window.initReaderControls(mode => window.webkit.messageHandlers.theme.postMessage(mode));
   markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {
     const image = tokens[index];
     const path = image.attrGet('src') || '';

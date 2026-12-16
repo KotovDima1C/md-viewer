@@ -58,6 +58,8 @@ final class ViewerResources: NSObject, WKURLSchemeHandler {
                 "index.html": "text/html",
                 "highlight.css": "text/css",
                 "highlight.js": "text/javascript",
+                "controls.css": "text/css",
+                "controls.js": "text/javascript",
                 "style.css": "text/css",
                 "preview.css": "text/css",
                 "markdown-it.min.js": "text/javascript",

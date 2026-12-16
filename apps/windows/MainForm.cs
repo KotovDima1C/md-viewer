@@ -35,7 +35,7 @@ sealed class MainForm : Form
         .UseYamlFrontMatter()      // не показывать служебный блок --- … --- в начале файла
         .Build();
 
-    static readonly Lazy<string> Css = new(() => Resource("highlight.css") + "\n" + Resource("style.css")); // наши стили последними — они главнее
+    static readonly Lazy<string> Css = new(() => Resource("highlight.css") + "\n" + Resource("controls.css") + "\n" + Resource("style.css")); // наши стили последними — они главнее
 
     // Большие библиотеки отдаются отдельными файлами и грузятся, только когда нужны:
     // highlight.js (~300 КБ) — если есть код с указанным языком, mermaid (~3,5 МБ) — если есть диаграмма
@@ -237,30 +237,15 @@ sealed class MainForm : Form
         $"<!doctype html><html lang=\"ru\" data-theme-mode=\"{themeMode}\"{(tocPinned ? " data-toc=\"pinned\"" : "")}><head><meta charset=\"utf-8\">" +
         $"<meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'nonce-{Nonce}'; object-src 'none'; base-uri 'none'\">" +
         $"<title>{WebUtility.HtmlEncode(title)}</title><style>{Css.Value}</style></head>" +
-        $"<body>{ThemeToggle}<article class=\"markdown-body\">{body}</article>" +
+        $"<body><article class=\"markdown-body\">{body}</article>" +
         (body.Contains("<code class=\"language-", StringComparison.Ordinal)
             ? $"<script nonce=\"{Nonce}\" src=\"{HighlightUrl}\"></script>" : "") +
         (body.Contains("class=\"mermaid\"", StringComparison.Ordinal) || body.Contains("class=\"language-mermaid\"", StringComparison.Ordinal)
             ? $"<script nonce=\"{Nonce}\" src=\"{MermaidUrl}\"></script>" : "") +
         $"<script nonce=\"{Nonce}\">{ThemeScript}</script></body></html>";
 
-    // Переключатель темы — как на kotov.top: 🌙 тёмная, ☀️ светлая, ⚙️ как в системе
-    const string ThemeToggle =
-        "<div class=\"theme-toggle\" role=\"group\" aria-label=\"Тема\">" +
-        "<button type=\"button\" data-mode=\"dark\" title=\"Тёмная тема\">🌙</button>" +
-        "<button type=\"button\" data-mode=\"light\" title=\"Светлая тема\">☀️</button>" +
-        "<button type=\"button\" data-mode=\"system\" title=\"Как в Windows\">⚙️</button></div>" +
-        // Под переключателем темы — копирование всего документа (исходный Markdown)
-        "<button type=\"button\" class=\"copy-doc\" title=\"Скопировать весь документ в Markdown\">" + CopyIcon +
-        "<span>Копировать</span></button>";
-
-    const string CopyIcon =
-        "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\">" +
-        "<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\" stroke=\"currentColor\" stroke-width=\"2\"/>" +
-        "<path d=\"M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2\" stroke=\"currentColor\" stroke-width=\"2\"/></svg>";
-
     // Скрипт страницы (тема + оглавление) — встроенный ресурс page.js
-    static readonly Lazy<string> ThemeScriptLazy = new(() => Resource("page.js"));
+    static readonly Lazy<string> ThemeScriptLazy = new(() => Resource("controls.js") + "\n" + Resource("page.js"));
     static string ThemeScript => ThemeScriptLazy.Value;
 
     static byte[] ReadShared(string path)

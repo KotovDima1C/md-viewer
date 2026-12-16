@@ -21,6 +21,7 @@ cp "$here/Resources/AppIcon.icns" "$app/Contents/Resources/"
 
 # Страница: своя часть для Apple + общие библиотеки из core/vendor
 cp "$here"/Web/* "$app/Contents/Resources/Web/"
+cp "$root/core/controls.js" "$root/core/controls.css" "$app/Contents/Resources/Web/"
 for f in markdown-it.min.js highlight.js highlight.css mermaid.js; do
   cp "$root/core/vendor/$f" "$app/Contents/Resources/Web/"
 done

@@ -169,60 +169,6 @@ dt { font-weight: 600; }
 dd { margin: 0 0 8px 1.5em; }
 details summary { cursor: pointer; }
 
-/* Переключатель темы: 🌙 ☀️ ⚙️, кружок переезжает к выбранному */
-.theme-toggle {
-  /* на широком экране — сразу справа от колонки текста, в узком окне — у края */
-  position: fixed; top: 24px; right: max(18px, calc(50% - 430px - 124px)); z-index: 10;
-  width: 96px; height: 32px; padding: 0 4px; border-radius: 20px;
-  display: flex; align-items: center; justify-content: space-between;
-  background: var(--soft); border: 1px solid var(--border);
-  opacity: .55; transition: opacity .2s ease;
-}
-.theme-toggle:hover, .theme-toggle:focus-within { opacity: 1; }
-/* поверх широкой схемы — почти прозрачные, чтобы не закрывать её */
-.theme-toggle.over-diagram { opacity: .25; }
-.theme-toggle.over-diagram:hover, .theme-toggle.over-diagram:focus-within { opacity: 1; }
-
-/* Копирование: общая кнопка под переключателем темы, у блоков кода — справа вверху при наведении */
-.copy-doc, .copy-code {
-  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
-  border-radius: 13px; border: 1px solid var(--border); background: var(--soft); color: var(--muted);
-  font: 500 12px/1 "Segoe UI", sans-serif; cursor: pointer;
-}
-.copy-doc:hover, .copy-code:hover { color: var(--fg); }
-.copy-doc.copied, .copy-code.copied { color: #16a34a; border-color: color-mix(in srgb, #16a34a 50%, var(--border)); }
-.copy-doc {
-  position: fixed; top: 64px; right: max(18px, calc(50% - 430px - 124px)); z-index: 10;
-  width: 96px; justify-content: center; opacity: .55; transition: opacity .2s ease;
-}
-.copy-doc:hover, .copy-doc:focus-visible, .copy-doc.copied { opacity: 1; }
-.copy-doc.over-diagram { opacity: .25; }
-.copy-doc.over-diagram:hover { opacity: 1; }
-.code-box { position: relative; }
-.code-box > pre { margin-bottom: 16px; }
-.copy-code { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity .15s ease; }
-.code-box:hover .copy-code, .copy-code:focus-visible, .copy-code.copied { opacity: 1; }
-.theme-toggle::after {
-  content: ""; position: absolute; top: 50%; left: 4px; pointer-events: none;
-  width: 24px; height: 24px; border-radius: 50%;
-  background: linear-gradient(135deg, #e11d48, #9333ea);
-  box-shadow: 0 2px 8px -2px rgba(147, 51, 234, .6);
-  transform: translate(0, -50%);
-  transition: transform .32s cubic-bezier(.5, 1.6, .4, 1);
-}
-[data-theme-mode="light"] .theme-toggle::after { transform: translate(31px, -50%); }
-[data-theme-mode="system"] .theme-toggle::after { transform: translate(62px, -50%); }
-.theme-toggle button {
-  position: relative; z-index: 1; width: 24px; height: 30px; padding: 0;
-  display: grid; place-items: center; font-size: 12px; line-height: 1;
-  border: 0; border-radius: 12px; background: transparent; cursor: pointer; opacity: .55;
-  font-family: "Segoe UI Emoji", sans-serif;
-}
-[data-theme-mode="dark"] .theme-toggle [data-mode="dark"],
-[data-theme-mode="light"] .theme-toggle [data-mode="light"],
-[data-theme-mode="system"] .theme-toggle [data-mode="system"] { opacity: 1; }
-.theme-toggle button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-
 /* Оглавление: полоски слева, активная подсвечена; при наведении — карточка со списком */
 /* на широком экране — сразу слева от колонки текста, в узком окне — у края */
 .toc { position: fixed; left: max(10px, calc(50% - 430px - 66px)); top: 64px; z-index: 9; }
@@ -293,7 +239,7 @@ h1, h2, h3, h4 { scroll-margin-top: 16px; }
    В узком окне места на двоих нет — там остаются полоски с карточкой (выбор не сбрасывается). */
 :root { --toc-w: 264px; }
 @media (min-width: 900px) {
-  [data-toc="pinned"] body { padding-left: calc(var(--toc-w) + 40px); }
+  [data-toc="pinned"] body { --sidebar: var(--toc-w); padding-left: calc(var(--toc-w) + 40px); }
   [data-toc="pinned"] .toc {
     left: 0; top: 0; bottom: 0; width: var(--toc-w);
     background: var(--soft); border-right: 1px solid var(--border);
@@ -325,13 +271,12 @@ h1, h2, h3, h4 { scroll-margin-top: 16px; }
   [data-toc="pinned"] .toc-chev[title] { cursor: pointer; }
   [data-toc="pinned"] .toc-chev[title]:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 12%, transparent); }
   [data-toc="pinned"] .toc-hidden { display: none; }
-  /* переключатель темы и «Копировать» — справа от сдвинутой колонки текста */
-  [data-toc="pinned"] .theme-toggle,
-  [data-toc="pinned"] .copy-doc { right: max(18px, calc((100% - var(--toc-w)) / 2 - 430px - 124px)); }
   /* широкие схемы и таблицы — на ширину места справа от панели, а не всего окна */
   [data-toc="pinned"] .mermaid-box:not(.mermaid-error),
   [data-toc="pinned"] .table-wrap.table-wide { width: calc(100vw - var(--toc-w) - 120px); }
 }
+
+@media screen and (max-width: 599px) { body { padding-top: 110px; } }
 
 /* Плашка «Вышла новая версия» — над документом, в цветах темы */
 .update-note {
